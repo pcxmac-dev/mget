@@ -1,0 +1,46 @@
+# mget
+
+A multi-protocol fetcher with a single entry point. Give it a source URI and
+a destination; it picks the right transport engine by scheme and runs it
+non-interactively (no password/host-key prompts, ever).
+
+Ported from `mget.sh`, now standalone — its only dependency is
+[`g2runner`](../g2runner) for the subprocess/dry-run plumbing.
+
+## Schemes → engines
+
+| Scheme            | Engine      | Notes                                   |
+|-------------------|-------------|-----------------------------------------|
+| `http` `https` `ftp` | `wget`   | `dest=None` streams to stdout           |
+| `ssh://`          | `_ssh_tar`  | `tar cf -` piped to `tar xf -`          |
+| `nfs://`          | `_nfs`      | temporary mount + rsync                 |
+| `smb://`          | `_smb`      | smbclient                               |
+| `file://` / bare  | `_rsync`    | rsync if present, else pure-python copy |
+
+Trailing-slash semantics follow the original: `src/dir/` copies contents,
+`src/leaf` copies the leaf. A trailing `*` glob is stripped.
+
+## Install
+
+```bash
+pip install mget                 # once published (pulls g2runner)
+# or as git submodules in a parent repo:
+pip install -e vendor/g2runner -e vendor/mget
+```
+
+## Use
+
+```python
+from mget import mget
+
+mget("http://pkg.example.me/distfiles/f.tar.gz", "./")
+mget("ssh://root@build:/srv/portage/kernels/current/6.9.1-gentoo/modules.tar.gz",
+     "/tmp/modules/modules.tar.gz")
+```
+
+## Test
+
+```bash
+pip install -e '.[test]'
+pytest
+```
